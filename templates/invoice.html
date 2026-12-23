@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Service invoice {{ reference }} · MDR Rice Mill</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='invoice.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='receipt.css') }}">
+  <script defer src="{{ url_for('static', filename='print.js') }}"></script>
+</head>
+<body{% if auto_print %} data-auto-print{% endif %}>
+  <div class="print-controls"><button id="print-invoice" type="button">Print invoice</button><p>Select your 80 mm thermal printer.</p></div>
+  <main aria-label="Service invoice">{% include "receipt.html" %}</main>
+</body>
+</html>

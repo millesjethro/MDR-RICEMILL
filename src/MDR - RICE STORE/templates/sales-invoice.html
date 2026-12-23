@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ 'Refund receipt' if refund else 'Sales invoice' }} · MDR Rice Mill</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='receipt.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='invoice.css') }}">
+  <script defer src="{{ url_for('static', filename='print.js') }}"></script>
+</head>
+<body>
+  <div class="print-controls"><button id="print-invoice" type="button">Print {{ 'refund receipt' if refund else 'sales invoice' }}</button><p>Select your 80 mm thermal printer.</p></div>
+  <main class="receipt">
+    <header>
+      <h1>{{ 'REFUND RECEIPT' if refund else 'SALES INVOICE' }}</h1>
+      <p class="mill">MDR RICE MILL</p>
+      <p>#136 La Paz Road CA, Sto. Cristo</p>
+      <p>Globe: 0917-6985446 · Smart: 0999-1524220</p>
+    </header>
+    {% set record = refund or sale %}
+    <dl>
+      <div><dt>Date</dt><dd>{{ invoice_date.strftime('%m/%d/%Y') }}</dd></div>
+      <div><dt>Receipt #</dt><dd>{{ record.sales_id or record.id[:8] | upper }}</dd></div>
+      {% if refund and refund.original_number %}<div><dt>Sale #</dt><dd>{{ refund.original_number }}</dd></div>{% endif %}
+      {% if sale and sale.purpose == 'RESERVE' %}<div><dt>Reservation</dt><dd>{{ sale.reservation_state | title }}</dd></div>{% endif %}
+    </dl>
+    {% if refund %}
+      <table aria-label="Refunded product">
+        <thead><tr><th>Item</th><th>Qty</th><th>Return value</th></tr></thead>
+        <tbody><tr><th scope="row">{{ refund.product }}</th>
+          <td>{{ 'Deposit' if refund.basis == 'deposit' else qty(refund.quantity_milli / 1000) ~ ' ' ~ refund.basis }}</td>
+          <td>₱{{ money(refund.credit_cents) }}</td></tr></tbody>
+      </table>
+      {% if refund.replacement_product %}
+        <p>{{ qty(refund.replacement_qty) }} × {{ refund.replacement_product }}</p>
+        <div class="total"><strong>Amount paid</strong><strong>₱{{ money(refund.exchange_charge) }}</strong></div>
+      {% endif %}
+      <div class="total"><strong>Cash refunded</strong><strong>₱{{ money(refund.cash_cents) }}</strong></div>
+    {% else %}
+      {% set gross = sale.total_cents + sale.prepaid_cents + sale.refund_credit_cents %}
+      <table aria-label="Sales invoice items">
+        <thead><tr><th>Item</th><th>Qty</th><th>Total</th></tr></thead>
+        <tbody><tr><th scope="row">{{ sale.product }}</th>
+          <td>{{ qty(sale.qty) }}{% if sale.weight_class == 'KLS' %} kg{% endif %}</td>
+          <td>₱{{ money(gross) }}</td></tr></tbody>
+      </table>
+      {% if sale.purpose == 'RESERVE' %}
+        <div class="total"><strong>Partial paid</strong><strong>₱{{ money(sale.deposit_cents) }}</strong></div>
+        {% if sale.reservation_state == 'active' %}<div class="total"><strong>Balance due</strong><strong>₱{{ money(gross - sale.deposit_cents) }}</strong></div>{% endif %}
+        {% if sale.deposit_refunded %}<div class="total"><strong>Deposit refunded</strong><strong>₱{{ money(sale.deposit_cents) }}</strong></div>{% endif %}
+      {% else %}
+        {% if sale.prepaid_cents %}<div class="total"><strong>Deposit applied</strong><strong>₱{{ money(sale.prepaid_cents) }}</strong></div>{% endif %}
+        {% if sale.refund_credit_cents %}<div class="total"><strong>Return credit</strong><strong>₱{{ money(sale.refund_credit_cents) }}</strong></div>{% endif %}
+        <div class="total"><strong>Amount paid</strong><strong>₱{{ money(sale.total_cents) }}</strong></div>
+      {% endif %}
+    {% endif %}
+  </main>
+</body>
+</html>

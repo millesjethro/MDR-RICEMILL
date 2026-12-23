@@ -1,0 +1,27 @@
+.receipt { width: min(100%, 80mm); margin: 0 auto; padding: 2.5mm 3mm; background: #fff; color: #111; font-family: Arial, sans-serif; font-size: 10pt; line-height: 1.3; overflow-wrap: anywhere; }
+.receipt header { text-align: center; }
+.receipt h1, .receipt h2, .receipt p { margin: 0; }
+.receipt h1 { font-size: 15pt; line-height: 1.2; border-bottom: 1px solid #111; }
+.receipt h2 { margin-top: 2mm; font-size: 10pt; }
+.receipt .mill { padding-top: 1mm; font-size: 13pt; }
+.receipt header p + p { margin-top: .7mm; }
+.receipt dl { margin: 3mm 0 2mm; }
+.receipt dl div { display: grid; grid-template-columns: 20mm 1fr; gap: 1mm; }
+.receipt dt, .receipt dd { margin: 0; }
+.receipt table { width: 100%; border-collapse: collapse; font-size: 9pt; }
+.receipt th, .receipt td { border: 1px solid #111; padding: .8mm .7mm; text-align: right; vertical-align: top; }
+.receipt th { background: #fff; color: #111; font-size: inherit; letter-spacing: normal; white-space: normal; }
+.receipt th:first-child { text-align: left; }
+.receipt tbody th { font-weight: normal; }
+.receipt th:last-child, .receipt td:last-child { min-width: 16mm; }
+.receipt .weight { margin-top: 1mm; text-align: right; font-size: 9pt; }
+.receipt .empty-row { text-align: center; }
+.receipt .total { display: flex; justify-content: space-between; margin-top: 1mm; border: 1px solid #111; padding: 1mm; }
+.receipt .comment { margin-top: 1.5mm; white-space: pre-wrap; }
+.receipt .thanks { margin-top: 2mm; text-align: center; font-weight: 700; }
+.receipt h1, .receipt h2 { letter-spacing: normal; }
+.daily-print .report-section { margin-top: 2mm; }
+.daily-print .report-section:has(> table[aria-label="SALES"]) h2 { display: none; }
+.daily-print h2 { margin-bottom: .7mm; text-align: center; break-after: avoid; }
+.daily-print tfoot { font-weight: bold; }
+button { text-transform: uppercase; }

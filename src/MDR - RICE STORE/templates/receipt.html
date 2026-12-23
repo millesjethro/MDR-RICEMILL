@@ -1,0 +1,44 @@
+  <div class="receipt">
+    <header>
+      <h1>SERVICE INVOICE</h1>
+      <p class="mill">MDR RICE MILL</p>
+      <p>#136 La Paz Road CA, Sto. Cristo</p>
+      <p>Globe: 0917-6985446<br>Smart: 0999-1524220</p>
+    </header>
+    <dl>
+      <div><dt>Date</dt><dd>{{ invoice.entry.business_date }}</dd></div>
+      <div><dt>Ref #</dt><dd>{{ reference }}</dd></div>
+    </dl>
+    <table aria-label="Milling and sacks">
+      <thead><tr><th>PRODUCT</th><th>50 KG</th><th>25 KG</th><th>KG</th><th>TOTAL</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">MILLING FEE</th><td>{{ invoice.entry.bags_50 or '' }}</td><td>{{ invoice.entry.bags_25 or '' }}</td><td>{{ kilos(invoice.entry.loose) if invoice.entry.loose else '' }}</td><td>₱{{ peso(invoice.milling_charge) }}</td></tr>
+        {% set labels = {'Laminated': 'SACK (LAM)', 'Ordinary': 'SACK (ORD)'} %}
+        {% set extra_kinds = invoice.sacks | map(attribute='kind') | reject('in', labels) | unique(case_sensitive=true) | list %}
+        {% for kind in ['Laminated', 'Ordinary'] + extra_kinds %}
+          {% set lines = invoice.sacks | selectattr('kind', 'equalto', kind) | list %}
+          <tr><th scope="row">{{ labels.get(kind, kind) }}</th>
+            {% for weight in [50, 25] %}
+              <td>{{ lines | selectattr('weight', 'equalto', weight) | sum(attribute='count') or '' }}</td>
+            {% endfor %}
+            <td></td><td>{% if lines %}₱{{ peso(lines | sum(attribute='amount')) }}{% else %}–{% endif %}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <p class="weight">{{ kilos(invoice.kilos) }} kg total · ₱{{ peso(invoice.milling_rate) }}/kg</p>
+    <h2>LESS BY</h2>
+    <table aria-label="Deductions">
+      <thead><tr><th>PRODUCT</th><th>KG</th><th>@ PRICE</th><th>TOTAL</th></tr></thead>
+      <tbody>
+        {% for line in invoice.deductions %}
+          <tr><th scope="row">{{ line.name }}</th><td>{{ kilos(line.kilos) }}</td><td>₱{{ peso(line.rate) }}</td><td>₱{{ peso(line.amount) }}</td></tr>
+        {% else %}
+          <tr><td colspan="4" class="empty-row">—</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    <div class="total"><strong>TOTAL</strong><strong>₱{{ peso(invoice.total) }}</strong></div>
+    {% if invoice.entry.comment %}<p class="comment">{{ invoice.entry.comment }}</p>{% endif %}
+    <p class="thanks">Thanks for letting us serve you!</p>
+  </div>

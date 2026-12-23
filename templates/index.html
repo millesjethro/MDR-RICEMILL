@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102921">
+  <title>MDR - RICE STORE</title>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='mdr-logo.png') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='receipt.css') }}">
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='milling.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='transactions.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='friendly.js') }}"></script>
+  <script defer src="{{ url_for('static', filename='tour.js') }}"></script>
+</head>
+<body>
+{% macro metric(label, id, caption='') %}
+  <article class="metric">
+    <h2>{{ label }}</h2>
+    <strong id="{{ id }}">–</strong>
+    {% if caption %}<p>{{ caption }}</p>{% endif %}
+  </article>
+{% endmacro %}
+{% macro period_controls(key, all_dates=true, reserved=false) %}
+  <div class="dashboard-controls" data-period="{{ key }}">
+    <div class="field dashboard-filter">
+      <label for="{{ key }}-period">Show</label>
+      <select id="{{ key }}-period">
+        {% if all_dates %}<option value="all">All dates</option>{% endif %}
+        <option value="today" selected>Today</option>
+        <option value="week" title="Monday to Saturday">This week</option>
+        <option value="month">This month</option>
+        <option value="year">This year</option>
+        <option value="custom">Pick a date</option>
+        {% if reserved %}<option value="reserved">Reserved</option>{% endif %}
+      </select>
+    </div>
+    <div id="{{ key }}-custom-range" class="dashboard-range" hidden>
+      <div class="field"><label for="{{ key }}-from">Date</label><input id="{{ key }}-from" type="date" required></div>
+    </div>
+  </div>
+{% endmacro %}
+{% macro register_filter(key, reserved=false) %}
+  <div class="register-period">
+    {{ period_controls(key, true, reserved) }}
+    <p id="{{ key }}-dates" class="field-help" role="status"></p>
+  </div>
+{% endmacro %}
+  <a class="skip-link" href="#main-content">Skip to content</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="sidebar-head">
+        <a class="brand" href="#dashboard">
+          <img class="brand-mark" src="{{ url_for('static', filename='mdr-logo.png') }}" alt="" width="42" height="42">
+          <span class="brand-name">MDR - <span>RICE STORE</span></span>
+        </a>
+        <button class="nav-toggle" type="button" aria-controls="primary-navigation" aria-expanded="false">Menu<span aria-hidden="true"></span></button>
+      </div>
+      <nav id="primary-navigation" aria-label="Main navigation">
+        <a href="#dashboard" data-page="dashboard"><span class="nav-icon nav-home" aria-hidden="true"></span>Home</a>
+        <div class="nav-group" role="group" aria-labelledby="nav-operations">
+          <p class="nav-group-label" id="nav-operations">Every day</p>
+          <a href="#sales" data-page="sales"><span class="nav-icon nav-sales" aria-hidden="true"></span>Sales</a>
+          <a href="#cono" data-page="cono"><span class="nav-icon nav-cono" aria-hidden="true"></span>Milling (cono)</a>
+          <a href="#expenses" data-page="expenses"><span class="nav-icon nav-expenses" aria-hidden="true"></span>Expenses</a>
+        </div>
+        <div class="nav-group" role="group" aria-labelledby="nav-closing">
+          <p class="nav-group-label" id="nav-closing">End of the day</p>
+          <a href="#money" data-page="money"><span class="nav-icon nav-money" aria-hidden="true"></span>Count cash</a>
+          <a href="#report" data-page="report"><span class="nav-icon nav-report" aria-hidden="true"></span>Daily report</a>
+        </div>
+        <div class="nav-group" role="group" aria-labelledby="nav-setup">
+          <p class="nav-group-label" id="nav-setup">Set up</p>
+          <a href="#services" data-page="services"><span class="nav-icon nav-services" aria-hidden="true"></span>Prices and rates</a>
+          <a href="#products" data-page="products"><span class="nav-icon nav-products" aria-hidden="true"></span>Products and stock</a>
+          <a href="#history" data-page="history"><span class="nav-icon nav-history" aria-hidden="true"></span>History</a>
+        </div>
+        <button type="button" class="nav-help" id="open-help"><span class="nav-icon nav-question" aria-hidden="true"></span>Help</button>
+      </nav>
+    </aside>
+
+    <main id="main-content" tabindex="-1">
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="work-date"><span class="nav-icon nav-date" aria-hidden="true"></span><time id="today-date"></time></div>
+        </div>
+      </header>
+      <div class="workspace">
+        <p id="app-error" class="notice error" role="alert" hidden></p>
+
+        <section id="dashboard" aria-labelledby="dashboard-title">
+          <div class="page-heading">
+            <div class="heading-text">
+              <h1 id="dashboard-title">Home</h1>
+              <p>Start here. Pick what you want to do, or check how the store is doing.</p>
+            </div>
+          </div>
+
+          <section class="start-here" aria-labelledby="start-title">
+            <h2 id="start-title">What would you like to do?</h2>
+            <div class="task-tiles">
+              <button type="button" class="task-tile task-primary" data-insert="sales">
+                <svg class="task-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l2 1.5L9 3l3 1.5L15 3l2 1.5L19 3v18l-2-1.5L15 21l-3-1.5L9 21l-2-1.5L5 21V3ZM8 9h8m-8 4h8m-8 4h4"/></svg>
+                <span class="task-name">Record a sale</span>
+                <span class="task-help">A customer is buying rice</span>
+              </button>
+              <button type="button" class="task-tile" data-insert="cono">
+                <svg class="task-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V8M12 9c-3 0-5-2-5-5 3 0 5 2 5 5ZM12 13c3 0 5-2 5-5-3 0-5 2-5 5ZM12 17c-3 0-5-2-5-5 3 0 5 2 5 5Z"/></svg>
+                <span class="task-name">Add a milling job</span>
+                <span class="task-help">Customer’s rice is being milled</span>
+              </button>
+              <button type="button" class="task-tile" data-insert="expenses">
+                <svg class="task-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4V7Zm0 0V5a1 1 0 0 1 1-1h11M16 13.5h.01"/></svg>
+                <span class="task-name">Add an expense</span>
+                <span class="task-help">Money paid out, like diesel or sacks</span>
+              </button>
+              <a class="task-tile task-close" href="#money">
+                <svg class="task-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+                <span class="task-name">Close the day</span>
+                <span class="task-help">Count the cash, then print the report</span>
+              </a>
+            </div>
+          </section>
+
+          <div class="dashboard-period">
+            <h2 id="dashboard-summary-title">Today so far</h2>
+            {{ period_controls('dashboard', false) }}
+            <p id="dashboard-dates" class="field-help" role="status"></p>
+          </div>
+          <div id="dashboard-activity" data-period-result>
+            <div class="metrics" role="group" aria-label="Totals for the selected dates">
+              {{ metric('Sales', 'sales-total', 'Money from rice sold') }}
+              {{ metric('Expenses', 'expenses-total', 'Money paid out') }}
+              {{ metric('Milling (cono)', 'cono-total', 'Fees for milling') }}
+            </div>
+            <article class="panel">
+              <header class="panel-heading"><h2>Sales</h2><a class="button outline" href="#sales">See all sales</a></header>
+              <div id="dashboard-sales"></div>
+            </article>
+            <div class="activity-pair">
+              <article class="panel">
+                <header class="panel-heading"><h2>Expenses</h2><a class="button outline" href="#expenses">See all expenses</a></header>
+                <div id="dashboard-expenses"></div>
+              </article>
+              <article class="panel">
+                <header class="panel-heading"><h2>Milling (cono)</h2><a class="button outline" href="#cono">See all milling jobs</a></header>
+                <div id="dashboard-cono"></div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section id="sales" aria-labelledby="sales-title" hidden>
+          <div class="page-heading">
+            <div class="heading-text">
+              <h1 id="sales-title">Sales</h1>
+              <p>Rice sold to customers. New sales are always dated today.</p>
+            </div>
+            <div class="page-actions">
+              <button type="button" class="button outline" id="open-refund">Refund or exchange</button>
+            </div>
+          </div>
+          <div class="split">
+            <div class="split-main">
+          <article class="panel">
+            <header class="panel-heading"><div class="heading-label"><h2>Sales list</h2><span id="sale-register-count" class="muted" data-period-result></span></div>{{ register_filter('sales', true) }}</header>
+            <div id="sale-register" data-period-result></div>
+          </article>
+          <article class="panel secondary-register" data-period-result>
+            <header class="panel-heading"><h2>Refunds and exchanges</h2></header>
+            <div id="refund-register"></div>
+          </article>
+            </div>
+            <aside class="split-side" id="dock-sales" aria-label="Form"></aside>
+          </div>
+        </section>
+
+        <section id="expenses" aria-labelledby="expenses-title" hidden>
+          <div class="page-heading">
+            <div class="heading-text">
+              <h1 id="expenses-title">Expenses</h1>
+              <p>Money the store paid out, like diesel, sacks or lunch.</p>
+            </div>
+          </div>
+          <div class="split">
+            <div class="split-main">
+          <article class="panel">
+            <header class="panel-heading"><h2>Expense list</h2>{{ register_filter('expenses') }}</header>
+            <div id="expense-register" data-period-result></div>
+          </article>
+            </div>
+            <aside class="split-side" id="dock-expenses" aria-label="Form"></aside>
+          </div>
+        </section>
+
+        <section id="cono" aria-labelledby="cono-title" hidden>
+          <div class="page-heading">
+            <div class="heading-text">
+              <h1 id="cono-title">Milling (cono)</h1>
+              <p>Rice you mill for customers. Enter what was milled and the app works out the charge.</p>
+            </div>
+          </div>
+          <div class="split">
+            <div class="split-main">
+          <article class="panel">
+            <header class="panel-heading"><h2>Milling jobs</h2>{{ register_filter('cono') }}</header>
+            <div id="cono-register" data-period-result></div>
+          </article>
+            </div>
+            <aside class="split-side" id="dock-cono" aria-label="Form"></aside>
+          </div>
+        </section>
+
+        <section id="products" aria-labelledby="products-title" hidden>
+          <div class="page-heading">
+            <div class="heading-text">
+              <h1 id="products-title">Products and stock</h1>
+              <p>What you sell, its price, and how much is left on the shelf.</p>
+            </div>
+          </div>
+          <div class="split">
+            <div class="split-main">
+          <div class="metrics" role="group" aria-label="Current inventory totals">
+            {{ metric('Items in stock', 'inventory-packs', 'Sacks and packs on the shelf') }}
+            {{ metric('Value of stock (₱)', 'inventory-value', 'At today’s prices') }}
+            {{ metric('Kilos of rice', 'inventory-kilos', 'Packed and loose rice') }}
+          </div>
+          <article class="panel">
+            <header class="panel-heading"><h2>Product list</h2><a class="button outline" href="/print/rice-count?print=1" target="_blank" rel="noopener">Print rice count</a></header>
+            <div id="product-register"></div>
+          </article>
+            </div>
+            <aside class="split-side" id="dock-products" aria-label="Form"></aside>
+          </div>
+        </section>
+
+        <section id="history" aria-labelledby="history-title" hidden>
+          <div class="page-heading">
+            <div class="heading-text">
+              <h1 id="history-title">History</h1>
+              <p>A log of everything that was added, changed or removed. Use Details to see exactly what changed.</p>
+            </div>
+          </div>
+          <article class="panel">
+            <header class="panel-heading"><h2>Changes</h2>{{ register_filter('history') }}</header>
+            <div id="history-register" data-period-result></div>
+          </article>
+        </section>
+
+        <section id="services" aria-labelledby="services-title" hidden>
+          <div class="page-heading">
+            <div class="heading-text">
+              <h1 id="services-title">Prices and rates</h1>
+              <p>What you charge for milling and for sacks. New milling jobs use these prices. Old receipts keep the prices they were saved with.</p>
+            </div>
+          </div>
+          <form id="milling-catalog" class="settings-layout">
+            <article class="panel settings-panel">
+              <h2>Milling fee</h2>
+              <div class="field"><label for="milling-rate">Charge per kilo (₱)</label><input id="milling-rate" type="number" min="0" step="0.01" inputmode="decimal"></div>
+            </article>
+            <article class="panel settings-panel">
+              <header class="settings-heading"><h2>Sack prices</h2><button type="button" class="button outline" id="add-sack-rate">Add a sack price</button></header>
+              <div id="sack-rates" class="repeating-fields"></div>
+            </article>
+            <article class="panel settings-panel wide">
+              <header class="settings-heading"><h2>Less by</h2><button type="button" class="button outline" id="add-less-rate">Add an item</button></header>
+              <p class="field-help">Items taken off the customer’s bill, priced per kilo (for example, Darak).</p>
+              <div id="less-rates" class="repeating-fields"></div>
+            </article>
+            <div class="wide settings-actions">
+              <p id="catalog-message" class="field-help" role="status"></p>
+            </div>
+          </form>
+        </section>
+
+        <section id="money" aria-labelledby="money-title" hidden>
+          <div class="page-heading">
+            <div class="heading-text">
+              <h1 id="money-title">Count cash</h1>
+              <p>Count the bills and coins in the drawer. The app compares them with today’s earnings. When you are done, press Remit to record the cash you are handing over.</p>
+            </div>
+          </div>
+          <div class="money-panels">
+            <article class="panel earnings-panel">
+              <header class="earnings-head">
+                <h2>Earned today</h2>
+                <strong id="earned-total" class="earnings-total">₱0.00</strong>
+              </header>
+              <dl class="earnings-breakdown">
+                <div><dt>Sales</dt><dd id="earned-sales">₱0.00</dd></div>
+                <div><dt>Milling (cono)</dt><dd id="earned-cono">₱0.00</dd></div>
+                <div><dt>Expenses paid out</dt><dd id="earned-expenses">₱0.00</dd></div>
+                <div class="earnings-net"><dt>Left after expenses</dt><dd id="earned-net">₱0.00</dd></div>
+                <div id="cash-difference-row" class="cash-difference waiting"><dt>Cash check</dt><dd id="cash-difference" aria-live="polite">Count your cash to check it</dd></div>
+              </dl>
+              <p class="field-help earnings-note">Your counted cash is compared with sales plus milling, before expenses.</p>
+            </article>
+            <form id="cash-count" class="panel cash-panel" aria-labelledby="cash-count-title">
+              <header class="panel-heading"><h2 id="cash-count-title">Cash in the drawer</h2><div class="record-actions">
+                <button type="button" class="button outline" id="clear-cash-counts">Start over</button>
+                <button type="button" class="button primary" id="remit-cash">Remit this cash</button>
+              </div></header>
+              <div class="cash-row cash-labels" aria-hidden="true"><span>Bill or coin</span><span></span><span>How many</span><span>Amount</span></div>
+              <div id="cash-fields" class="cash-fields"></div>
+              <div class="money-total"><span>Cash counted</span><output id="cash-total" aria-live="polite">₱0.00</output></div>
+            </form>
+          </div>
+          <section class="panel print-register" aria-labelledby="print-history-title">
+            <header class="panel-heading"><h2 id="print-history-title">Saved remits and reports</h2>{{ register_filter('money') }}</header>
+            <div id="print-register" data-period-result></div>
+          </section>
+        </section>
+
+        <section id="report" aria-labelledby="report-title" hidden>
+          <div class="page-heading">
+            <div class="heading-text">
+              <h1 id="report-title">Daily report</h1>
+              <p>Today’s sales, expenses and milling in one place. Count the cash first on the Count cash page.</p>
+            </div>
+            <div class="page-actions">
+              <button type="button" id="undo-save" class="text-button">Undo save</button>
+              <button type="button" id="mark-done" class="text-button">Already in Excel</button>
+              <button type="button" id="quick-excel" class="button outline">Send to Excel</button>
+              <button type="button" id="save-report" class="button primary" disabled>Print</button>
+              <button type="button" id="open-excel-export" hidden>Send to Excel options</button>
+              <div id="report-print-action" hidden></div>
+            </div>
+          </div>
+          <p id="report-error" class="notice error" role="alert" hidden></p>
+          <div class="report-layout">
+            <div id="report-tables" class="report-tables"></div>
+            <aside class="panel report-preview" aria-labelledby="report-preview-title">
+              <header class="panel-heading">
+                <div><h2 id="report-preview-title">Printed receipt preview</h2><p class="field-help">Prints on an 80 mm receipt roll</p></div>
+                <button type="button" class="button outline" id="refresh-report">Refresh</button>
+              </header>
+              <p id="report-status" class="field-help report-status" role="status"></p>
+              <div id="report-paper" class="report-paper" role="region" aria-label="80 mm receipt preview" tabindex="0" hidden></div>
+            </aside>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <div class="help-body">
+      <header class="dialog-heading"><h2 id="help-title">How do I…?</h2><button type="button" class="button close" data-close aria-label="Close help">×</button></header>
+      <section class="tour-picker" aria-labelledby="tour-picker-title">
+        <h3 id="tour-picker-title">Show me how</h3>
+        <p class="field-help">Pick a task for a step-by-step tour. It only points at things; nothing is saved or removed.</p>
+        <div id="tour-list"></div>
+      </section>
+      <details open>
+        <summary>Record a sale</summary>
+        <p>Open <strong>Sales</strong>. The form is on the right. Choose the product, type how many, and check the total. Press <strong>Save</strong>. The sale is dated today.</p>
+      </details>
+      <details>
+        <summary>Mill a customer’s rice</summary>
+        <p>Open <strong>Milling (cono)</strong>. In the form on the left, type the reference number and how many 50 kg bags, 25 kg bags and loose kilos were milled. Add the sacks and any “Less by” items. Press <strong>Preview receipt</strong>, then <strong>Print and save</strong>.</p>
+      </details>
+      <details>
+        <summary>Reserve rice for a customer who will pay later</summary>
+        <p>On Sales, in the form on the left, under “What is this for?” choose <strong>Reserve</strong>. Type what the customer paid so far. When they come back, open <strong>More</strong> on that row and press <strong>Complete reservation</strong>. The reserved rice counts as sold right away. Excel gets the amount paid so far with the rice, and the later payment without rice. Only cancel if the customer will not take it; then the rice goes back on the shelf.</p>
+      </details>
+      <details>
+        <summary>A customer is returning rice</summary>
+        <p>On Sales, press <strong>Refund or exchange</strong>. Choose the product and how much came back. Press <strong>Check the amounts</strong> to see what to give back or collect, then <strong>Save</strong>.</p>
+      </details>
+      <details>
+        <summary>Close the day</summary>
+        <p>Open <strong>Count cash</strong>, count the bills and coins, and press <strong>Remit this cash</strong>. Then open <strong>Daily report</strong>, press <strong>Save report</strong>, and press <strong>Print saved report</strong>. Last, press <strong>Send to Excel</strong>.</p>
+      </details>
+      <details>
+        <summary>The cash check says Short or Over</summary>
+        <p>Short means the cash you counted is less than today’s earnings. Over means it is more. Recount the bills and coins first. Then look through today’s sales and expenses for anything missing or entered twice.</p>
+      </details>
+      <details>
+        <summary>I made a mistake</summary>
+        <p>Open <strong>More</strong> on the row and press <strong>Edit</strong> to fix it, or <strong>Remove</strong>. If the record was already sent to Excel, fix it in the Excel file too. The app does not change Excel for you.</p>
+      </details>
+      <details>
+        <summary>Starting and stopping the app</summary>
+        <p>Keep the black server window open while you work. Close it when you are done for the day. Your records are saved on this computer.</p>
+      </details>
+    </div>
+  </dialog>
+
+  <dialog id="daily-print-dialog" aria-labelledby="daily-print-title">
+    <form id="daily-print-form">
+      <header class="dialog-heading"><h2 id="daily-print-title">Remit this cash?</h2></header>
+      <p id="daily-print-copy" class="dialog-copy"></p>
+      <p id="daily-print-error" class="notice error" role="alert" hidden></p>
+      <footer class="dialog-actions">
+        <button type="button" id="cancel-daily-print" class="button outline">Cancel</button>
+        <button type="submit" id="save-daily-print" class="button primary">Save remit</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="edit-remit-dialog" aria-labelledby="edit-remit-title">
+    <form id="edit-remit-form">
+      <header class="dialog-heading"><h2 id="edit-remit-title">Edit remit</h2><button type="button" class="button close" data-close aria-label="Close remit editor">×</button></header>
+      <p id="edit-remit-error" class="notice error" role="alert" hidden></p>
+      <div id="edit-remit-fields" class="form-grid">
+        <div class="field wide"><label for="remit-description">What it’s for</label><input id="remit-description" name="description" maxlength="200" required></div>
+        <div class="field"><label for="remit-date">Date</label><input id="remit-date" name="business_date" type="date" required></div>
+        <div class="field"><span class="field-label">Remit total</span><output id="edit-remit-total" class="remit-total" aria-live="polite"></output></div>
+        <div id="edit-remit-counts" class="form-grid wide"></div>
+      </div>
+      <footer class="dialog-actions">
+        <button type="button" class="button outline" data-close>Cancel</button>
+        <button type="submit" id="save-remit-edit" class="button primary">Save changes</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="refund-dialog" aria-labelledby="refund-title">
+    <form id="refund-form">
+      <header class="dialog-heading"><h2 id="refund-title">Refund or exchange</h2></header>
+      <div class="form-grid">
+        <div class="field wide">
+          <label for="returned-product">Product being returned</label><select id="returned-product" name="return_product" required autofocus></select>
+        </div>
+        <div id="returned-name-field" class="field wide" hidden>
+          <label for="returned-name">Product name</label><input id="returned-name" name="return_name" maxlength="140" required disabled>
+        </div>
+        <div class="field"><label for="refund-basis">Count the return by</label><select id="refund-basis" name="basis"></select></div>
+        <div class="field"><label for="refund-quantity">How much came back</label><input id="refund-quantity" name="quantity" type="number" required></div>
+        <div id="refund-missing-field" class="field wide" hidden>
+          <label for="refund-missing">Missing weight (kg)</label>
+          <input id="refund-missing" name="missing_kilos" type="number" min="0" step="0.001" placeholder="0" aria-describedby="refund-missing-help">
+          <p id="refund-missing-help" class="field-help">If the last bag is not full, enter how many kilos are missing.</p>
+        </div>
+        <div class="field">
+          <label for="refund-amount">Value of returned rice (₱)</label><input id="refund-amount" name="refund_amount" type="number" min="0.01" step="0.01" inputmode="decimal" required aria-describedby="refund-amount-help">
+          <p id="refund-amount-help" class="field-help"></p>
+        </div>
+        <div id="refund-discount-field" class="field" hidden>
+          <label for="refund-discount">Discount (₱ each)</label><input id="refund-discount" name="refund_discount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" disabled>
+        </div>
+        <div class="field"><label for="refund-method">What does the customer get?</label><select id="refund-method" name="method"><option value="cash">Cash back</option><option value="exchange">Another product (exchange)</option></select></div>
+        <div id="replacement-product-field" class="field">
+          <label for="replacement-product">New product</label><select id="replacement-product" name="product_selection" required></select>
+        </div>
+        <div id="replacement-qty-field" class="field">
+          <label for="replacement-qty">How many of the new product</label><input id="replacement-qty" name="replacement_qty" type="number" required value="1">
+        </div>
+        <div id="replacement-discount-field" class="field wide">
+          <label for="replacement-discount">Discount on the new product (₱ each)</label><input id="replacement-discount" name="replacement_discount" type="number" min="0" step="0.01" placeholder="0.00">
+        </div>
+      </div>
+      <div id="refund-quote" class="refund-quote" role="status" hidden></div>
+      <p id="refund-error" class="notice error" role="alert" hidden></p>
+      <footer class="dialog-actions">
+        <button type="button" id="cancel-refund" class="button outline">Cancel</button>
+        <button type="button" id="preview-refund" class="button outline">Check the amounts</button>
+        <button type="submit" id="save-refund" class="button primary" disabled>Save</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="reservation-dialog" aria-labelledby="reservation-title">
+    <form id="reservation-form">
+      <header class="dialog-heading"><h2 id="reservation-title"></h2></header>
+      <p id="reservation-copy" class="dialog-copy"></p>
+      <p id="reservation-error" class="notice error" role="alert" hidden></p>
+      <footer class="dialog-actions"><button type="button" class="button outline" id="close-reservation" data-close>Go back</button><button type="submit" class="button primary" id="save-reservation"></button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="comments-dialog" aria-labelledby="comments-title">
+    <form method="dialog">
+      <header class="dialog-heading"><h2 id="comments-title">Note</h2><button type="submit" class="button close" aria-label="Close note" autofocus>×</button></header>
+      <p id="transaction-comments" class="transaction-comments"></p>
+    </form>
+  </dialog>
+  <div id="record-overflow" class="record-overflow" popover aria-label="More actions"></div>
+
+  <div id="feedback" class="notice feedback-toast" hidden>
+    <div><p id="feedback-message" role="status"></p><div id="feedback-action" hidden></div></div>
+    <button id="dismiss-feedback" type="button" class="button close" aria-label="Dismiss notification">×</button>
+  </div>
+
+  <dialog id="history-dialog" aria-labelledby="history-event-title">
+    <form method="dialog">
+      <header class="dialog-heading"><h2 id="history-event-title">What changed</h2><button type="submit" class="button close" aria-label="Close details" autofocus>×</button></header>
+      <p id="history-event-date" class="dialog-copy"></p>
+      <div id="history-event-details"></div>
+    </form>
+  </dialog>
+
+  <dialog id="stock-dialog" aria-labelledby="stock-title">
+    <form id="stock-form">
+      <header class="dialog-heading"><h2 id="stock-title"></h2></header>
+      <p id="stock-copy" class="dialog-copy"></p>
+      <div class="field">
+        <label for="stock-quantity">How many</label>
+        <input id="stock-quantity" type="number" required autofocus>
+      </div>
+      <p id="stock-error" class="notice error" role="alert" hidden></p>
+      <footer class="dialog-actions">
+        <button type="button" class="button outline" data-close>Cancel</button>
+        <button type="submit" class="button primary" id="save-stock"></button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="entry-dialog" aria-labelledby="form-title">
+    <form id="entry-form">
+      <header class="dialog-heading"><h2 id="form-title"></h2></header>
+      <div id="form-fields" class="form-grid"></div>
+      <p id="form-error" class="notice error" role="alert" hidden></p>
+      <footer class="dialog-actions"><button type="button" class="button outline" id="clear-entry">Clear</button><button type="button" class="button outline" id="quote-milling" hidden>Preview receipt</button><button type="submit" class="button primary" id="save-entry">Save</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="receipt-preview" aria-labelledby="service-receipt-preview-title">
+    <form method="dialog">
+      <header class="dialog-heading"><h2 id="service-receipt-preview-title">Receipt preview</h2><button type="button" class="button close" data-close aria-label="Close receipt preview">×</button></header>
+      <div id="receipt-preview-content"></div>
+      <p id="receipt-save-error" class="notice error" role="alert" hidden></p>
+      <footer class="dialog-actions">
+        <button type="submit" class="button outline" autofocus>Go back</button>
+        <button type="button" class="button primary" id="print-save-service">Print and save</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="remove-dialog" aria-labelledby="remove-title">
+    <form id="remove-form">
+      <header class="dialog-heading"><h2 id="remove-title">Remove</h2></header>
+      <p class="dialog-copy" id="remove-copy"></p>
+      <p id="remove-error" class="notice error" role="alert" hidden></p>
+      <footer class="dialog-actions"><button type="button" class="button outline" data-close autofocus>Keep it</button><button type="submit" class="button danger" id="remove-record">Remove</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="excel-dialog" aria-labelledby="excel-title">
+    <form id="excel-form">
+      <header class="dialog-heading"><h2 id="excel-title">Send to Excel</h2><button type="button" class="button close" data-close aria-label="Close Send to Excel">×</button></header>
+      <p class="dialog-copy">First open this month’s Excel file on this computer. Then choose it below, along with the day you want to send. Send one day at a time.</p>
+      <div class="form-grid">
+        <div class="field"><label for="export-date">Day to send</label><input id="export-date" type="date" required></div>
+        <div class="field wide"><label for="excel-books">Excel file</label><select id="excel-books" required></select></div>
+      </div>
+      <p id="excel-destination" class="selection-info" hidden></p>
+      <p id="excel-message" class="field-help" role="status"></p>
+      <p id="excel-error" class="notice error" role="alert" hidden></p>
+      <footer class="dialog-actions workbook-actions">
+        <button type="button" class="button outline remove-action" id="reset-export" disabled>Undo export</button>
+        <button type="button" class="button outline" id="refresh-workbooks">Look again</button>
+        <button type="submit" class="button primary" id="export-records" disabled>Send and save Excel file</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-copy">
+    <form method="dialog" id="confirm-form">
+      <header class="dialog-heading"><h2 id="confirm-title"></h2></header>
+      <p class="dialog-copy" id="confirm-copy"></p>
+      <footer class="dialog-actions">
+        <button type="submit" value="cancel" class="button outline" autofocus>Cancel</button>
+        <button type="submit" value="confirm" class="button primary" id="confirm-action">Confirm</button>
+      </footer>
+    </form>
+  </dialog>
+</body>
+</html>

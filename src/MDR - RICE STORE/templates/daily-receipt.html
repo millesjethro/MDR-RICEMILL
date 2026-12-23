@@ -1,0 +1,58 @@
+{% macro section(title, all_rows, name_label, qty_label='', money_label='', truncate_names=false, show_all=false) %}
+  {# Leave out lines with no quantity and no money (unless show_all), and whole sections with nothing in them, to save paper. #}
+  {% set ns = namespace(rows=[]) %}
+  {% for row in all_rows or [] %}{% if show_all or row.qty or row.cents %}{% set ns.rows = ns.rows + [row] %}{% endif %}{% endfor %}
+  {% set rows = ns.rows %}
+  {% if rows %}
+  <section class="report-section">
+    {% if title %}<h2>{{ title }}</h2>{% endif %}
+    <table aria-label="{{ title or name_label }}">
+      <thead><tr>
+        <th scope="col">{{ name_label }}</th>
+        {% if qty_label %}<th scope="col">{{ qty_label }}</th>{% endif %}
+        {% if money_label %}<th scope="col">{{ money_label }}</th>{% endif %}
+      </tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr><th scope="row">{{ row.name | truncate(38, true, '…', 0) if truncate_names else row.name }}</th>
+          {% if qty_label %}<td>{% if row.qty is not none %}{{ qty(row.qty) }}{% if row.unit %} {{ row.unit }}{% endif %}{% endif %}</td>{% endif %}
+          {% if money_label %}<td>{{ money(row.cents) }}</td>{% endif %}
+        </tr>
+      {% else %}
+        <tr><td colspan="{{ 3 if qty_label and money_label else 2 }}" class="empty-row">—</td></tr>
+      {% endfor %}
+      </tbody>
+      <tfoot><tr><th scope="row">TOTAL</th>
+        {% if qty_label %}<td>{{ qty(rows | rejectattr('qty', 'none') | sum(attribute='qty')) if not money_label else '' }}</td>{% endif %}
+        {% if money_label %}<td>₱{{ money(rows | sum(attribute='cents')) }}</td>{% endif %}
+      </tr></tfoot>
+    </table>
+  </section>
+  {% endif %}
+{% endmacro %}
+  <div class="receipt daily-print">
+    <header>
+      <h1>{{ {'remit': 'REMIT', 'rice-count': 'RICE COUNT'}.get(document.kind, 'SALES') }}</h1>
+      <p>{{ display_date }}{% if document.kind == 'rice-count' %} · {{ display_time }}{% endif %}{% if reference %} · {{ display_time }} · {{ reference }}{% endif %}</p>
+      {% if document.kind == 'remit' and payload.description and payload.description != 'REMIT' %}
+        <p>{{ payload.description | truncate(38, true, '…', 0) }}</p>
+      {% endif %}
+    </header>
+    {% if document.kind == 'remit' %}
+      {{ section('', payload.cash, 'DENOMINATION', 'QTY', 'TOTAL') }}
+    {% elif document.kind == 'rice-count' %}
+      {{ section('', payload.rice_count, 'RICE NAME', 'QTY') }}
+    {% else %}
+      {{ section('SALES', payload.sales, 'PRODUCT', 'QTY', 'PRICE') }}
+      {{ section('OTHERS', payload.others, 'PRODUCT', 'QTY') }}
+      {{ section('FINAL REMIT', payload.cash, 'DENOMINATION', 'QTY', 'TOTAL', show_all=true) }}
+      {% if payload.rice_count is defined %}
+      {{ section('RICE COUNT', payload.rice_count, 'RICE NAME', 'QTY') }}
+      {% else %}{# reports saved before the RICE COUNT change #}
+      {{ section('RICE COUNT', payload.rice_stock | default(payload.sacks), 'RICE NAME', 'LEFT (50 KG EQ)' if payload.rice_stock is defined else 'QTY') }}
+      {% endif %}
+      {{ section('REMITS & EXPENSES', payload.expenses, 'NAME', '', 'TOTAL', true) }}
+      {{ section('SEMI - CONO', payload.milling, 'SERVICE', 'QTY (KG)', 'PRICE') }}
+      {% if payload.rice_count is not defined %}{{ section('RICE 5 KLS PACK', payload.small_pack_stock | default(payload.small_packs), 'RICE NAME', 'LEFT (KG)' if payload.small_pack_stock is defined else 'QTY (KG)') }}{% endif %}
+    {% endif %}
+  </div>

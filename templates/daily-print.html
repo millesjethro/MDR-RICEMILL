@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ {'remit': 'Remit', 'rice-count': 'Rice count'}.get(document.kind, 'Daily sales report') }} · MDR Rice Mill</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='receipt.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='invoice.css') }}">
+  <script defer src="{{ url_for('static', filename='print.js') }}"></script>
+</head>
+<body{% if request.args.get('print') == '1' %} data-auto-print{% endif %}>
+  <div class="print-controls"><button id="print-invoice" type="button">Print {{ {'remit': 'remit', 'rice-count': 'rice count'}.get(document.kind, 'report') }}</button><p>Select your 80 mm thermal printer.</p></div>
+  <main>{% include "daily-receipt.html" %}</main>
+</body>
+</html>
