@@ -109,3 +109,11 @@ Keep only this month's Excel file open. On **Daily Report**, press **Send to Exc
 Actions such as saving, removing, completing a reservation and undoing a save happen right away, with no "Are you sure?" panel. Removed records can still be seen in History.
 
 On **Sales**, the filter at the top of the list has a **Reserved** choice. It shows every reservation that has not been completed, whatever its date.
+
+## Cloud backup (Google Drive)
+
+Install Google Drive for desktop on this PC and sign in, then double-click `Set up cloud backup.bat` once. While MDR - RICE STORE runs, it saves a safe copy of your records into `My Drive\MDR - RICE STORE backup` within a minute, and again every few minutes after something changes. Google Drive uploads it to the cloud. Besides the newest copy it keeps one copy per day for 30 days. `last-backup.txt` in that folder shows when the last copy was made.
+
+If the records on this PC are ever lost, double-click `Restore from cloud backup.bat`. It asks you to type YES, keeps what is there as `rice-ledger-before-restore.sqlite3`, and puts the newest cloud copy back.
+
+This is a backup, not live sharing: open the app on one PC only. Send to Excel still needs Excel on that PC.

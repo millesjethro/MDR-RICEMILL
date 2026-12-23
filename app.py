@@ -7,6 +7,8 @@ from pathlib import Path
 import socket
 import sqlite3
 from threading import Lock, Thread
+import shutil
+import time
 
 from flask import Flask, abort, jsonify, render_template, request
 
@@ -22,6 +24,54 @@ ROOT = Path(__file__).resolve().parent
 LOCAL_HOST = "mdrricemillsales.localhost"
 LOCAL_COM_HOST = "mdrricemillsales.com"
 SHORT_HOST = "mdrricemillsales"  # works after "Set up short address.bat" maps it to this PC
+BACKUP_SETTING = ROOT / "data" / "backup-folder.txt"
+
+
+def backup_folder():
+    try:
+        folder = Path(BACKUP_SETTING.read_text(encoding="utf-8").strip())
+    except OSError:
+        return None
+    return folder if folder.is_dir() else None
+
+
+def backup_once(db_file, folder):
+    """Save a safe copy of the records into the cloud folder: the newest copy plus one copy per day."""
+    stamp = date.today().isoformat()
+    temp = folder / "rice-ledger-copying.tmp"
+    source = sqlite3.connect(db_file)
+    target = sqlite3.connect(temp)
+    try:
+        source.backup(target)
+        target.execute("PRAGMA journal_mode=DELETE")  # one self-contained file, safe to sync
+    finally:
+        target.close()
+        source.close()
+    daily = folder / f"rice-ledger-{stamp}.sqlite3"
+    shutil.copyfile(temp, daily)
+    os.replace(temp, folder / "rice-ledger-latest.sqlite3")
+    for old in sorted(folder.glob("rice-ledger-20*.sqlite3"))[:-30]:  # keep the last 30 days
+        old.unlink(missing_ok=True)
+    (folder / "last-backup.txt").write_text(datetime.now().strftime("Last backup: %Y-%m-%d %H:%M:%S\n"), encoding="utf-8")
+
+
+def backup_loop(db_file):
+    """Every few minutes, if the records changed, copy them to the cloud folder (set up with 'Set up cloud backup.bat')."""
+    last_change, last_time = None, 0.0
+    while True:
+        try:
+            folder = backup_folder()
+            if folder:
+                changed = max((p.stat().st_mtime for p in (db_file, Path(f"{db_file}-wal")) if p.exists()), default=0)
+                if (changed != last_change or last_time == 0.0) and time.time() - last_time >= BACKUP_EVERY:
+                    backup_once(db_file, folder)
+                    last_change, last_time = changed, time.time()
+        except Exception as exc:  # never let a backup problem stop the app
+            print(f"Cloud backup skipped: {exc}")
+        time.sleep(30)
+
+
+BACKUP_EVERY = int(os.environ.get("MDR_BACKUP_EVERY", "300"))
 EXCEL_WAIT_SECONDS = int(os.environ.get("MDR_EXCEL_WAIT", "15"))
 BUSY_MESSAGE = ("Excel is not answering. Look at Excel for a small message box (Save changes? Protected View? "
                 "a cell being edited), close it, then press the button again. If it still fails, close Excel "
@@ -1158,5 +1208,7 @@ if __name__ == "__main__":
     hostname = LOCAL_COM_HOST if args.local_com else LOCAL_HOST
     print(f"Open http://{hostname}:{args.port}/ in Chrome or Edge.")
     print(f"If you ran 'Set up short address.bat', you can also open http://{SHORT_HOST}/")
+    database = Path(os.environ.get("RICE_LEDGER_DB") or ROOT / "data" / "rice-ledger.sqlite3")
+    Thread(target=backup_loop, args=(database,), daemon=True).start()
     create_app(os.environ.get("RICE_LEDGER_DB"), allow_local_com=args.local_com).run(
         host="127.0.0.1", port=args.port, debug=False)
