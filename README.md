@@ -117,3 +117,7 @@ Install Google Drive for desktop on this PC and sign in, then double-click `Set 
 If the records on this PC are ever lost, double-click `Restore from cloud backup.bat`. It asks you to type YES, keeps what is there as `rice-ledger-before-restore.sqlite3`, and puts the newest cloud copy back.
 
 This is a backup, not live sharing: open the app on one PC only. Send to Excel still needs Excel on that PC.
+
+### Daily files (one file per day)
+
+Next to the database copies, the backup folder also has `daily files`: one small JSON file per day with that day's sales, expenses, milling, refunds and history, plus `index.json` listing every day with a fingerprint. Only days that changed are rewritten, so a problem in one file can only affect that one day. Products, prices and settings are in `_shared.json`. To use them, double-click `Restore from daily files.bat`: every day that passes its fingerprint check is restored, and a damaged day is skipped and listed on screen.
