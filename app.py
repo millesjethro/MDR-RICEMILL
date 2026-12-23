@@ -12,7 +12,6 @@ import time
 
 from flask import Flask, abort, jsonify, render_template, request
 
-from daily_files import export_days, restore_days
 from documents import DOCUMENT_SCHEMA, cash_snapshot, rice_count, insert_record, preview_report, report_version, save_document
 from excel_bridge import ExcelError, list_workbooks
 from exporting import EXPORT_SCHEMA, export_day, mark_day_done, unmark_day_done, reset_day, reset_pending, snapshot_legacy_exports
@@ -61,10 +60,6 @@ def backup_once(db_file, folder):
                            "Restore the newest good one with 'Restore from cloud backup.bat'.\n"), encoding="utf-8")
         raise RuntimeError("records failed the health check; kept the older copies")
     warning.unlink(missing_ok=True)
-    try:
-        export_days(temp, folder / "daily files")
-    except Exception as exc:  # the database copy above is the main backup
-        print(f"Daily files skipped: {exc}")
     daily = folder / f"rice-ledger-{stamp}.sqlite3"
     shutil.copyfile(temp, daily)
     os.replace(temp, folder / "rice-ledger-latest.sqlite3")
@@ -1215,21 +1210,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Run MDR - RICE STORE on this computer.")
     parser.add_argument("--port", type=int, default=5081)
     parser.add_argument("--local-com", action="store_true", help=f"Allow {LOCAL_COM_HOST} with a local Hosts entry.")
-    parser.add_argument("--restore-days", metavar="FOLDER", help="Rebuild the records from the daily files in a cloud backup folder.")
     args = parser.parse_args()
-    if args.restore_days:
-        target = Path(os.environ.get("RICE_LEDGER_DB") or ROOT / "data" / "rice-ledger.sqlite3")
-        if target.exists():
-            shutil.copyfile(target, target.with_name("rice-ledger-before-restore.sqlite3"))
-            for extra in ("-wal", "-shm"):
-                Path(f"{target}{extra}").unlink(missing_ok=True)
-            target.unlink()
-        create_app(str(target))  # builds the empty tables
-        restored, problems = restore_days(args.restore_days, target)
-        print(f"Restored {restored} rows.")
-        for line in problems:
-            print(f"  Problem: {line}")
-        raise SystemExit(1 if problems else 0)
     if args.local_com:
         try:
             addresses = set(socket.gethostbyname_ex(LOCAL_COM_HOST)[2])
