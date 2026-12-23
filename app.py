@@ -39,14 +39,27 @@ def backup_once(db_file, folder):
     """Save a safe copy of the records into the cloud folder: the newest copy plus one copy per day."""
     stamp = date.today().isoformat()
     temp = folder / "rice-ledger-copying.tmp"
+    warning = folder / "WARNING - records damaged.txt"
+    healthy = False
     source = sqlite3.connect(db_file)
     target = sqlite3.connect(temp)
     try:
         source.backup(target)
         target.execute("PRAGMA journal_mode=DELETE")  # one self-contained file, safe to sync
+        healthy = target.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    except sqlite3.DatabaseError:
+        healthy = False
     finally:
         target.close()
         source.close()
+    if not healthy:
+        # Never overwrite good copies with a damaged one.
+        temp.unlink(missing_ok=True)
+        warning.write_text(datetime.now().strftime("The records on the shop PC failed a health check at %Y-%m-%d %H:%M.\n"
+                           "No new copy was saved. Your older copies in this folder are untouched.\n"
+                           "Restore the newest good one with 'Restore from cloud backup.bat'.\n"), encoding="utf-8")
+        raise RuntimeError("records failed the health check; kept the older copies")
+    warning.unlink(missing_ok=True)
     daily = folder / f"rice-ledger-{stamp}.sqlite3"
     shutil.copyfile(temp, daily)
     os.replace(temp, folder / "rice-ledger-latest.sqlite3")
