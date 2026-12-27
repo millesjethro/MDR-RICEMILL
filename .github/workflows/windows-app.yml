@@ -1,0 +1,43 @@
+name: Build Windows app
+
+on:
+  push:
+    branches: [flutter-windows]
+    paths: ["windows_app/**", ".github/workflows/windows-app.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows_app
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Add the Windows runner (keeps lib and the icon)
+        run: |
+          flutter create --platforms=windows --project-name mdr_rice_store .
+          Remove-Item test/widget_test.dart -ErrorAction SilentlyContinue
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build windows --release
+      - name: Assemble the release folder
+        run: |
+          $out = "$env:RUNNER_TEMP/MDR - RICE STORE"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item -Recurse -Force build/windows/x64/runner/Release/* $out
+          Copy-Item -Force release-files/* $out
+          New-Item -ItemType Directory -Force "$out/data" | Out-Null
+          Set-Content "$out/data/PUT rice-ledger.sqlite3 HERE.txt" "Copy your records file (rice-ledger.sqlite3) into this folder."
+          Compress-Archive -Path "$out/*" -DestinationPath "$env:RUNNER_TEMP/MDR-RICE-STORE-windows.zip"
+          Copy-Item "$env:RUNNER_TEMP/MDR-RICE-STORE-windows.zip" "$env:GITHUB_WORKSPACE/MDR-RICE-STORE-windows.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MDR-RICE-STORE-windows
+          path: MDR-RICE-STORE-windows.zip
